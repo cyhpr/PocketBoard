@@ -36,7 +36,7 @@ jobs:
         run: dpkg-buildpackage -us -uc -b
 
       - name: Inspect Debian package
-        run: dpkg-deb --info ../pocketboard_0.1.0-1_all.deb
+        run: dpkg-deb --info ../pocketboard_0.1.0-2_all.deb
 
       - name: Upload Debian package
         uses: actions/upload-artifact@v4
