@@ -1,0 +1,39 @@
+name: PocketBoard CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Check Python syntax
+        run: python -m compileall -q src/pocketboard tests
+
+      - name: Test SQLite storage
+        run: PYTHONPATH=src python -m unittest discover -s tests -v
+
+      - name: Install Debian packaging tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential debhelper
+
+      - name: Build Debian package
+        run: dpkg-buildpackage -us -uc -b
+
+      - name: Inspect Debian package
+        run: dpkg-deb --info ../pocketboard_0.1.0-1_all.deb
