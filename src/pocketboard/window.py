@@ -340,15 +340,15 @@ class PocketBoardWindow(Adw.ApplicationWindow):
 
     def _show_about(self, _button: Gtk.Button) -> None:
         self.menu_popover.popdown()
-        about = Adw.AboutWindow(transient_for=self)
+        about = Adw.AboutDialog()
         about.set_application_name("PocketBoard")
         about.set_application_icon("io.github.cyhpr.PocketBoard")
         about.set_developer_name("Cyhpr")
         about.set_version(__version__)
         about.set_website("https://github.com/cyhpr/PocketBoard")
         about.set_issue_url("https://github.com/cyhpr/PocketBoard/issues")
-        about.set_license_type(Adw.License.GPL_3_0)
-        about.present()
+        about.set_license_type(Gtk.License.GPL_3_0)
+        about.present(self)
 
     def _load_notes(self) -> None:
         query = self.search_entry.get_text()
