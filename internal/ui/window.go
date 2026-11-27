@@ -215,7 +215,6 @@ func (w *Window) buildEditorPage() gtk.Widgetter {
 	}
 	page.Append(formatting)
 
-	w.addPhotoButton = nil
 	photoButton := gtk.NewButtonWithLabel("Добавить фотографию")
 	photoButton.ConnectClicked(w.choosePhoto)
 	page.Append(photoButton)
