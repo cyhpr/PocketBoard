@@ -20,8 +20,8 @@ class PocketBoardWindow(Adw.ApplicationWindow):
     def __init__(self, **kwargs) -> None:
         super().__init__(**kwargs)
         self.set_title("PocketBoard")
-        self.set_default_size(420, 740)
-        self.set_size_request(320, 420)
+        self.set_default_size(380, 720)
+        self.set_size_request(300, 420)
 
         self.database = NotesDatabase()
         self.current_note_id: int | None = None
@@ -49,6 +49,8 @@ class PocketBoardWindow(Adw.ApplicationWindow):
         self.toolbar_view.add_top_bar(self.header_bar)
         self.page_stack = Gtk.Stack()
         self.page_stack.set_transition_type(Gtk.StackTransitionType.SLIDE_LEFT_RIGHT)
+        self.page_stack.set_hexpand(True)
+        self.page_stack.set_vexpand(True)
         self.toolbar_view.set_content(self.page_stack)
         self.set_content(self.toolbar_view)
 
@@ -96,34 +98,51 @@ class PocketBoardWindow(Adw.ApplicationWindow):
 
     def _build_editor_page(self) -> None:
         page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
-        page.set_margin_top(10)
-        page.set_margin_bottom(10)
-        page.set_margin_start(12)
-        page.set_margin_end(12)
+        page.set_hexpand(True)
+        page.set_vexpand(True)
+        page.set_margin_top(8)
+        page.set_margin_bottom(8)
+        page.set_margin_start(10)
+        page.set_margin_end(10)
 
         self.title_entry = Gtk.Entry()
         self.title_entry.set_placeholder_text("Название заметки")
-        self.title_entry.add_css_class("title-2")
+        self.title_entry.add_css_class("title-3")
         self.title_entry.connect("changed", self._on_editor_changed)
         page.append(self.title_entry)
 
-        toolbar = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
-        toolbar.set_halign(Gtk.Align.START)
+        format_label = Gtk.Label(label="Быстрое форматирование")
+        format_label.set_xalign(0)
+        format_label.add_css_class("heading")
+        page.append(format_label)
+
+        format_grid = Gtk.Grid()
+        format_grid.set_column_spacing(6)
+        format_grid.set_row_spacing(4)
+        format_grid.set_column_homogeneous(True)
+
         tools = [
-            ("H1", "# ", "Заголовок 1"),
-            ("H2", "## ", "Заголовок 2"),
-            ("•", "- ", "Маркированный список"),
-            ("☐", "- [ ] ", "Пункт чек-листа"),
-            ("❝", "> ", "Цитата"),
-            ("—", "---\n", "Разделитель"),
+            ("Заголовок", "# ", "Вставить заголовок первого уровня"),
+            ("Подзаголовок", "## ", "Вставить заголовок второго уровня"),
+            ("Список", "- ", "Вставить пункт маркированного списка"),
+            ("Чек-лист", "- [ ] ", "Вставить незакрытый пункт чек-листа"),
+            ("Цитата", "> ", "Начать цитату"),
+            ("Линия", "---\\n", "Вставить разделитель"),
         ]
-        for label, prefix, tooltip in tools:
+        for index, (label, prefix, tooltip) in enumerate(tools):
             button = Gtk.Button(label=label)
+            button.set_hexpand(True)
             button.set_tooltip_text(tooltip)
-            button.add_css_class("flat")
+            button.add_css_class("pill")
             button.connect("clicked", self._insert_prefix, prefix)
-            toolbar.append(button)
-        page.append(toolbar)
+            format_grid.attach(button, index % 2, index // 2, 1, 1)
+        page.append(format_grid)
+
+        format_hint = Gtk.Label(label="Кнопки вставляют Markdown-разметку в текст.")
+        format_hint.set_xalign(0)
+        format_hint.set_wrap(True)
+        format_hint.add_css_class("dim-label")
+        page.append(format_hint)
 
         self.text_view = Gtk.TextView()
         self.text_view.set_wrap_mode(Gtk.WrapMode.WORD_CHAR)
@@ -212,6 +231,7 @@ class PocketBoardWindow(Adw.ApplicationWindow):
         self._loading = False
 
         self.status_label.set_text("Сохранение включено · заметка хранится локально")
+        self.header_title.set_text("Редактор")
         self.page_stack.set_visible_child_name("editor")
         self.back_button.set_visible(True)
         self.new_button.set_visible(False)
@@ -255,6 +275,7 @@ class PocketBoardWindow(Adw.ApplicationWindow):
         self._cancel_pending_save()
         self._save_note()
         self.current_note_id = None
+        self.header_title.set_text("PocketBoard")
         self.page_stack.set_visible_child_name("notes")
         self.back_button.set_visible(False)
         self.new_button.set_visible(True)
