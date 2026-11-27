@@ -127,7 +127,7 @@ class PocketBoardWindow(Adw.ApplicationWindow):
             ("Список", "- ", "Вставить пункт маркированного списка"),
             ("Чек-лист", "- [ ] ", "Вставить незакрытый пункт чек-листа"),
             ("Цитата", "> ", "Начать цитату"),
-            ("Линия", "---\\n", "Вставить разделитель"),
+            ("Линия", "---\n", "Вставить разделитель"),
         ]
         for index, (label, prefix, tooltip) in enumerate(tools):
             button = Gtk.Button(label=label)

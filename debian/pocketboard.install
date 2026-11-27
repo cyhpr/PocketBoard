@@ -1,0 +1,5 @@
+usr/bin/pocketboard
+usr/lib/python3/dist-packages/pocketboard/
+usr/share/applications/io.github.cyhpr.PocketBoard.desktop
+usr/share/icons/hicolor/scalable/apps/io.github.cyhpr.PocketBoard.svg
+usr/share/metainfo/io.github.cyhpr.PocketBoard.metainfo.xml
