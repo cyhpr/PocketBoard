@@ -25,7 +25,7 @@ func main() {
 
 	app.ConnectActivate(func() {
 		if mainWindow == nil {
-			mainWindow = ui.NewWindow(app, notes)
+			mainWindow = ui.NewWindow(&app.Application, notes)
 		}
 		mainWindow.Present()
 	})

@@ -34,7 +34,7 @@ type Window struct {
 	loading      bool
 }
 
-func NewWindow(app *adw.Application, database *store.Store) *Window {
+func NewWindow(app *gtk.Application, database *store.Store) *Window {
 	w := &Window{
 		window: adw.NewApplicationWindow(app),
 		store:  database,
