@@ -3,7 +3,7 @@ Section: utils
 Priority: optional
 Maintainer: PocketBoard contributors <noreply@example.org>
 Standards-Version: 4.7.0
-Build-Depends: debhelper-compat (= 13), golang-go (>= 1.24), build-essential, pkg-config, libgtk-4-dev, libadwaita-1-dev
+Build-Depends: debhelper-compat (= 13), golang-go (>= 1.24), build-essential, pkg-config, gobject-introspection, libgirepository1.0-dev, libgtk-4-dev, libadwaita-1-dev
 Rules-Requires-Root: no
 
 Package: pocketboard

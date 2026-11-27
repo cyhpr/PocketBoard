@@ -24,7 +24,7 @@ jobs:
       - name: Install GTK and Debian build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential debhelper pkg-config libgtk-4-dev libadwaita-1-dev
+          sudo apt-get install -y build-essential debhelper pkg-config gobject-introspection libgirepository1.0-dev libgtk-4-dev libadwaita-1-dev
 
       - name: Resolve Go modules
         run: go mod tidy

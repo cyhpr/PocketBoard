@@ -21,7 +21,7 @@ The original Python version used the same database location and notes schema. Th
 
 On Debian-based systems, install:
 
-    sudo apt install golang-go build-essential pkg-config libgtk-4-dev libadwaita-1-dev
+    sudo apt install golang-go build-essential pkg-config gobject-introspection libgirepository1.0-dev libgtk-4-dev libadwaita-1-dev
 
 PocketBoard uses Go 1.24 or newer, GTK 4 and Libadwaita development headers.
 
