@@ -6,8 +6,8 @@
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>GPL-3.0-or-later</project_license>
   <description>
-    <p>PocketBoard is a simple offline-first notebook designed for small screens.</p>
-    <p>It keeps notes locally on the device and supports quick editing, search, and Markdown-style formatting.</p>
+    <p>PocketBoard is an offline-first notebook built with Go, GTK 4 and Libadwaita.</p>
+    <p>It keeps notes and photo attachments in the user's local data directory, with no account or cloud service.</p>
   </description>
   <launchable type="desktop-id">io.github.cyhpr.PocketBoard.desktop</launchable>
   <url type="vcs-browser">https://github.com/cyhpr/PocketBoard</url>
@@ -15,8 +15,10 @@
     <name>Cyhpr</name>
   </developer>
   <releases>
-    <release version="0.1.0" date="2026-11-28">
-      <description><p>Initial development release.</p></description>
+    <release version="0.2.0" date="2026-11-28">
+      <description>
+        <p>Rewrite the application in Go; add photo attachments, new formatting controls and a refreshed application icon.</p>
+      </description>
     </release>
   </releases>
 </component>

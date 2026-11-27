@@ -1,50 +1,60 @@
 # PocketBoard
 
-An offline-first notebook for Linux mobile devices, built with GTK 4 and Libadwaita.
+PocketBoard is an offline-first notebook for Linux mobile devices, built with **Go**, GTK 4 and Libadwaita.
 
-PocketBoard is designed for small screens and local-first use. Notes are stored on the device in SQLite; no account or network connection is required.
+It is designed for small touchscreens and keeps notes and photo attachments on the device. No account or network connection is required.
 
-## Version 0.1.0
+## Current version
 
-The first version provides:
+**0.2.0 — Go rewrite**
 
-- Create, edit, and delete notes
-- Automatic saving while typing
-- Search across note titles and content
-- A focused, phone-friendly editor
-- Markdown-compatible text with shortcuts for headings, lists, checklists, quotes, and separators
-- Local SQLite storage
+- Create, edit, search and delete notes
+- Automatic local saving to SQLite
+- Markdown-style formatting buttons
+- Add local photos to a note, view thumbnails, and remove attachments
+- Export notes as Markdown, including copied photo files
+- Adaptive GTK 4 and Libadwaita interface for Phosh
 
-Rich-text blocks, images, drawings, link previews, and file attachments are planned for later releases.
+The original Python version used the same database location and notes schema. The Go version keeps existing notes and extends the database with an attachments table.
 
-## Runtime dependencies
+## Runtime and build dependencies
 
-On Debian-based systems:
+On Debian-based systems, install:
 
-    sudo apt install python3 python3-gi gir1.2-gtk-4.0 gir1.2-adw-1
+    sudo apt install golang-go build-essential pkg-config libgtk-4-dev libadwaita-1-dev
+
+PocketBoard uses Go 1.24 or newer, GTK 4 and Libadwaita development headers.
+
+## Run from source
+
+    go mod tidy
+    go run ./cmd/pocketboard
 
 ## Build a Debian package
 
-    sudo apt install build-essential debhelper
+Install the Debian packaging tools:
+
+    sudo apt install debhelper
+
+From the repository root:
+
     dpkg-buildpackage -us -uc -b
 
-The resulting `.deb` package is created in the parent directory. Install it with:
+The package architecture is selected by the build machine (for example, `arm64` on Poco X3 Pro). Install the resulting package from the parent directory:
 
-    sudo apt install ../pocketboard_0.1.0-1_all.deb
+    sudo apt install ../pocketboard_0.2.0-1_arm64.deb
 
-## Run from a source checkout
+## Data location
 
-Install the runtime dependencies, then run:
-
-    PYTHONPATH=src python3 -m pocketboard
-
-## Data and privacy
-
-The database is stored at:
+The SQLite database is stored at:
 
     ~/.local/share/pocketboard/notes.db
 
-PocketBoard works offline and does not transmit note contents. Back up this folder to preserve your notes.
+Photo attachments are copied into:
+
+    ~/.local/share/pocketboard/attachments/
+
+The original selected photos are never moved or modified. Back up the full `~/.local/share/pocketboard/` directory to keep notes and attachments together.
 
 ## License
 

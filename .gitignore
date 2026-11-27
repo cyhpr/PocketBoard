@@ -1,0 +1,13 @@
+# Go
+/bin/
+/build/
+/dist/
+*.test
+coverage.out
+
+# Debian packages and build products
+*.deb
+*.buildinfo
+*.changes
+/debian/.debhelper/
+/debian/pocketboard/

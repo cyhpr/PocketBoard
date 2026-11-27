@@ -2,7 +2,7 @@ name: PocketBoard CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, go-rewrite]
   pull_request:
     branches: [main]
 
@@ -16,35 +16,41 @@ jobs:
       - name: Check out source
         uses: actions/checkout@v4
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - name: Set up Go
+        uses: actions/setup-go@v6
         with:
-          python-version: "3.12"
+          go-version: "1.24.3"
 
-      - name: Check Python syntax
-        run: python -m compileall -q src/pocketboard tests
-
-      - name: Test SQLite storage
-        run: PYTHONPATH=src python -m unittest discover -s tests -v
-
-      - name: Install Debian packaging tools
+      - name: Install GTK and Debian build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential debhelper
+          sudo apt-get install -y build-essential debhelper pkg-config libgtk-4-dev libadwaita-1-dev
+
+      - name: Resolve Go modules
+        run: go mod tidy
+
+      - name: Check Go formatting
+        run: test -z "$(gofmt -l cmd internal)"
+
+      - name: Vet Go packages
+        run: go vet ./...
+
+      - name: Test Go packages
+        run: go test -v ./...
 
       - name: Build Debian package
         run: dpkg-buildpackage -us -uc -b
 
       - name: Inspect Debian package
-        run: dpkg-deb --info ../pocketboard_0.1.0-2_all.deb
+        run: dpkg-deb --info ../pocketboard_0.2.0-1_amd64.deb
 
       - name: Stage Debian package
-        run: cp ../pocketboard_0.1.0-2_all.deb .
+        run: cp ../pocketboard_0.2.0-1_amd64.deb .
 
       - name: Upload Debian package
         uses: actions/upload-artifact@v4
         with:
-          name: pocketboard-0.1.0-2-deb
-          path: pocketboard_0.1.0-2_all.deb
+          name: pocketboard-0.2.0-1-amd64-deb
+          path: pocketboard_0.2.0-1_amd64.deb
           if-no-files-found: error
           retention-days: 30

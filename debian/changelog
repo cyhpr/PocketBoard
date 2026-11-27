@@ -1,8 +1,9 @@
-pocketboard (0.1.0-2) unstable; urgency=medium
+pocketboard (0.2.0-1) unstable; urgency=medium
 
-  * Add a hamburger application menu with export, data folder, and about actions.
-  * Add numbered lists and inline Markdown formatting controls.
-  * Improve the phone-sized editor layout and menu navigation.
-  * Publish the built Debian package as a CI artifact.
+  * Rewrite the application in Go using GTK 4 and Libadwaita.
+  * Preserve the existing local notes database.
+  * Add local photo attachments with thumbnails and removal controls.
+  * Refresh the application icon and touch-friendly editor controls.
+  * Build a native architecture-specific Debian package.
 
- -- PocketBoard contributors <noreply@example.org>  Sat, 28 Nov 2026 00:30:00 +0500
+ -- PocketBoard contributors <noreply@example.org>  Sat, 28 Nov 2026 02:00:00 +0500
