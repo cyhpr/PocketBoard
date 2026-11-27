@@ -1,0 +1,6 @@
+#!/usr/bin/python3
+"""Launcher installed by the PocketBoard Debian package."""
+
+from pocketboard.main import main
+
+raise SystemExit(main())

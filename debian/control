@@ -1,0 +1,15 @@
+Source: pocketboard
+Section: utils
+Priority: optional
+Maintainer: PocketBoard contributors <noreply@example.org>
+Standards-Version: 4.7.0
+Build-Depends: debhelper-compat (= 13)
+Rules-Requires-Root: no
+
+Package: pocketboard
+Architecture: all
+Depends: ${misc:Depends}, python3, python3-gi, gir1.2-gtk-4.0, gir1.2-adw-1
+Description: offline-first notebook for Linux mobile devices
+ PocketBoard is a local-first notebook built with GTK 4 and Libadwaita.
+ It provides note editing, automatic saving, search, and Markdown-style
+ shortcuts while keeping all data in a local SQLite database.

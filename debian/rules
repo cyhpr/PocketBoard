@@ -1,0 +1,19 @@
+#!/usr/bin/make -f
+
+%:
+	dh $@
+
+override_dh_auto_build:
+	python3 -m compileall -q src/pocketboard
+
+override_dh_auto_install:
+	install -d debian/tmp/usr/lib/python3/dist-packages/pocketboard
+	install -m 0644 src/pocketboard/*.py debian/tmp/usr/lib/python3/dist-packages/pocketboard/
+	install -d debian/tmp/usr/bin
+	install -m 0755 data/pocketboard debian/tmp/usr/bin/pocketboard
+	install -d debian/tmp/usr/share/applications
+	install -m 0644 data/io.github.cyhpr.PocketBoard.desktop debian/tmp/usr/share/applications/
+	install -d debian/tmp/usr/share/icons/hicolor/scalable/apps
+	install -m 0644 data/io.github.cyhpr.PocketBoard.svg debian/tmp/usr/share/icons/hicolor/scalable/apps/io.github.cyhpr.PocketBoard.svg
+	install -d debian/tmp/usr/share/metainfo
+	install -m 0644 data/io.github.cyhpr.PocketBoard.metainfo.xml debian/tmp/usr/share/metainfo/

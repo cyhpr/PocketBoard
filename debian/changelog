@@ -1,0 +1,8 @@
+pocketboard (0.1.0-1) unstable; urgency=medium
+
+  * Initial development release.
+  * Add GTK 4 and Libadwaita note editor.
+  * Add local SQLite storage and automatic saving.
+  * Add Debian packaging and desktop integration.
+
+ -- PocketBoard contributors <noreply@example.org>  Sat, 28 Nov 2026 00:10:00 +0500

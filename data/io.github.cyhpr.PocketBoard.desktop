@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=PocketBoard
+Comment=Offline-first notebook
+Exec=pocketboard
+Icon=io.github.cyhpr.PocketBoard
+Terminal=false
+Type=Application
+Categories=Office;Utility;TextEditor;
+StartupNotify=true
