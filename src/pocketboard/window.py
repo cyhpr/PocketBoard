@@ -2,20 +2,23 @@
 
 from __future__ import annotations
 
+import re
 import textwrap
+from pathlib import Path
 
 import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 
-from gi.repository import Adw, GLib, Gtk
+from gi.repository import Adw, Gio, GLib, Gtk
 
+from . import __version__
 from .database import NotesDatabase
 
 
 class PocketBoardWindow(Adw.ApplicationWindow):
-    """Main adaptive window with a notes list and a simple editor."""
+    """Main adaptive window with a notes list and a mobile-friendly editor."""
 
     def __init__(self, **kwargs) -> None:
         super().__init__(**kwargs)
@@ -30,6 +33,7 @@ class PocketBoardWindow(Adw.ApplicationWindow):
 
         self.toolbar_view = Adw.ToolbarView()
         self.header_bar = Adw.HeaderBar()
+
         self.back_button = Gtk.Button.new_from_icon_name("go-previous-symbolic")
         self.back_button.set_tooltip_text("К списку заметок")
         self.back_button.connect("clicked", self._show_notes)
@@ -39,6 +43,13 @@ class PocketBoardWindow(Adw.ApplicationWindow):
         self.header_title = Gtk.Label(label="PocketBoard")
         self.header_title.add_css_class("title")
         self.header_bar.set_title_widget(self.header_title)
+
+        self.menu_button = Gtk.MenuButton()
+        self.menu_button.set_icon_name("open-menu-symbolic")
+        self.menu_button.set_tooltip_text("Меню PocketBoard")
+        self.menu_button.set_valign(Gtk.Align.CENTER)
+        self.header_bar.pack_end(self.menu_button)
+        self._build_app_menu()
 
         self.new_button = Gtk.Button.new_from_icon_name("list-add-symbolic")
         self.new_button.set_tooltip_text("Новая заметка")
@@ -58,11 +69,83 @@ class PocketBoardWindow(Adw.ApplicationWindow):
         self._build_editor_page()
         self.page_stack.set_visible_child_name("notes")
         self._load_notes()
+        self._update_menu_state()
 
         self.connect("close-request", self._on_close_request)
 
+    def _make_menu_action(
+        self, label: str, icon_name: str, callback
+    ) -> Gtk.Button:
+        button = Gtk.Button()
+        button.set_halign(Gtk.Align.FILL)
+        button.add_css_class("flat")
+
+        content = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
+        content.set_margin_top(4)
+        content.set_margin_bottom(4)
+        content.set_margin_start(4)
+        content.set_margin_end(4)
+
+        icon = Gtk.Image.new_from_icon_name(icon_name)
+        icon.set_pixel_size(18)
+        content.append(icon)
+
+        text = Gtk.Label(label=label)
+        text.set_xalign(0)
+        text.set_hexpand(True)
+        content.append(text)
+
+        button.set_child(content)
+        button.connect("clicked", callback)
+        return button
+
+    def _build_app_menu(self) -> None:
+        popover = Gtk.Popover()
+        menu_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+        menu_box.set_margin_top(8)
+        menu_box.set_margin_bottom(8)
+        menu_box.set_margin_start(8)
+        menu_box.set_margin_end(8)
+
+        self.menu_new_button = self._make_menu_action(
+            "Новая заметка", "document-new-symbolic", self._menu_new_note
+        )
+        self.menu_export_button = self._make_menu_action(
+            "Экспортировать заметки", "document-save-symbolic", self._export_notes
+        )
+        self.menu_folder_button = self._make_menu_action(
+            "Папка с данными", "folder-open-symbolic", self._open_data_folder
+        )
+        self.menu_delete_button = self._make_menu_action(
+            "Удалить заметку", "user-trash-symbolic", self._confirm_delete
+        )
+        self.menu_delete_button.add_css_class("destructive-action")
+        self.menu_about_button = self._make_menu_action(
+            "О приложении", "help-about-symbolic", self._show_about
+        )
+
+        for button in (
+            self.menu_new_button,
+            self.menu_export_button,
+            self.menu_folder_button,
+            self.menu_delete_button,
+            self.menu_about_button,
+        ):
+            menu_box.append(button)
+
+        popover.set_child(menu_box)
+        self.menu_button.set_popover(popover)
+        self.menu_popover = popover
+
+    def _update_menu_state(self) -> None:
+        editing = self.current_note_id is not None
+        self.menu_new_button.set_visible(not editing)
+        self.menu_delete_button.set_visible(editing)
+
     def _build_notes_page(self) -> None:
         page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        page.set_hexpand(True)
+        page.set_vexpand(True)
         page.set_margin_top(12)
         page.set_margin_bottom(12)
         page.set_margin_start(12)
@@ -80,6 +163,7 @@ class PocketBoardWindow(Adw.ApplicationWindow):
 
         self.notes_scroll = Gtk.ScrolledWindow()
         self.notes_scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+        self.notes_scroll.set_hexpand(True)
         self.notes_scroll.set_vexpand(True)
         self.notes_scroll.set_child(self.notes_list)
 
@@ -91,13 +175,47 @@ class PocketBoardWindow(Adw.ApplicationWindow):
         self.notes_content = Gtk.Stack()
         self.notes_content.add_named(self.notes_scroll, "list")
         self.notes_content.add_named(self.empty_status, "empty")
+        self.notes_content.set_hexpand(True)
         self.notes_content.set_vexpand(True)
         page.append(self.notes_content)
 
         self.page_stack.add_named(page, "notes")
 
+    def _build_toolbar_group(self, title: str, tools, callback_name: str) -> Gtk.Widget:
+        group = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+        label = Gtk.Label(label=title)
+        label.set_xalign(0)
+        label.add_css_class("heading")
+        group.append(label)
+
+        flow = Gtk.FlowBox()
+        flow.set_selection_mode(Gtk.SelectionMode.NONE)
+        flow.set_min_children_per_line(2)
+        flow.set_max_children_per_line(3)
+        flow.set_row_spacing(4)
+        flow.set_column_spacing(4)
+        flow.set_homogeneous(False)
+        flow.set_activate_on_single_click(False)
+
+        for item in tools:
+            button_label, action_value, tooltip = item
+            button = Gtk.Button(label=button_label)
+            button.set_tooltip_text(tooltip)
+            button.add_css_class("pill")
+            if callback_name == "prefix":
+                button.connect("clicked", self._insert_prefix, action_value)
+            else:
+                prefix, suffix, placeholder = action_value
+                button.connect(
+                    "clicked", self._wrap_selection, prefix, suffix, placeholder
+                )
+            flow.append(button)
+
+        group.append(flow)
+        return group
+
     def _build_editor_page(self) -> None:
-        page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=7)
         page.set_hexpand(True)
         page.set_vexpand(True)
         page.set_margin_top(8)
@@ -111,34 +229,32 @@ class PocketBoardWindow(Adw.ApplicationWindow):
         self.title_entry.connect("changed", self._on_editor_changed)
         page.append(self.title_entry)
 
-        format_label = Gtk.Label(label="Быстрое форматирование")
-        format_label.set_xalign(0)
-        format_label.add_css_class("heading")
-        page.append(format_label)
-
-        format_grid = Gtk.Grid()
-        format_grid.set_column_spacing(6)
-        format_grid.set_row_spacing(4)
-        format_grid.set_column_homogeneous(True)
-
-        tools = [
+        structure_tools = [
             ("Заголовок", "# ", "Вставить заголовок первого уровня"),
             ("Подзаголовок", "## ", "Вставить заголовок второго уровня"),
             ("Список", "- ", "Вставить пункт маркированного списка"),
+            ("Нумерованный", "1. ", "Вставить пункт нумерованного списка"),
             ("Чек-лист", "- [ ] ", "Вставить незакрытый пункт чек-листа"),
             ("Цитата", "> ", "Начать цитату"),
             ("Линия", "---\n", "Вставить разделитель"),
         ]
-        for index, (label, prefix, tooltip) in enumerate(tools):
-            button = Gtk.Button(label=label)
-            button.set_hexpand(True)
-            button.set_tooltip_text(tooltip)
-            button.add_css_class("pill")
-            button.connect("clicked", self._insert_prefix, prefix)
-            format_grid.attach(button, index % 2, index // 2, 1, 1)
-        page.append(format_grid)
+        text_tools = [
+            ("Жирный", ("**", "**", "текст"), "Выделить текст жирным"),
+            ("Курсив", ("*", "*", "текст"), "Выделить текст курсивом"),
+            ("Код", ("\`", "\`", "код"), "Оформить фрагмент как код"),
+            (
+                "Ссылка",
+                ("[", "](https://example.com)", "текст ссылки"),
+                "Вставить Markdown-ссылку",
+            ),
+        ]
 
-        format_hint = Gtk.Label(label="Кнопки вставляют Markdown-разметку в текст.")
+        page.append(self._build_toolbar_group("Структура", structure_tools, "prefix"))
+        page.append(self._build_toolbar_group("Формат текста", text_tools, "wrap"))
+
+        format_hint = Gtk.Label(
+            label="При выделенном тексте кнопки оформят выделение. Иначе вставят шаблон."
+        )
         format_hint.set_xalign(0)
         format_hint.set_wrap(True)
         format_hint.add_css_class("dim-label")
@@ -156,21 +272,83 @@ class PocketBoardWindow(Adw.ApplicationWindow):
 
         self.editor_scroll = Gtk.ScrolledWindow()
         self.editor_scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+        self.editor_scroll.set_hexpand(True)
         self.editor_scroll.set_vexpand(True)
         self.editor_scroll.set_child(self.text_view)
         page.append(self.editor_scroll)
 
-        self.status_label = Gtk.Label(label="Заметки хранятся только на этом устройстве.")
+        self.status_label = Gtk.Label(
+            label="Заметки хранятся только на этом устройстве."
+        )
         self.status_label.set_xalign(0)
+        self.status_label.set_wrap(True)
         self.status_label.add_css_class("dim-label")
         page.append(self.status_label)
 
-        self.delete_button = Gtk.Button(label="Удалить заметку")
-        self.delete_button.add_css_class("destructive-action")
-        self.delete_button.connect("clicked", self._confirm_delete)
-        page.append(self.delete_button)
-
         self.page_stack.add_named(page, "editor")
+
+    def _show_message(self, title: str, message: str) -> None:
+        dialog = Adw.MessageDialog.new(self, title, message)
+        dialog.add_response("close", "Закрыть")
+        dialog.set_default_response("close")
+        dialog.set_close_response("close")
+        dialog.present()
+
+    def _menu_new_note(self, _button: Gtk.Button) -> None:
+        self.menu_popover.popdown()
+        self._new_note(_button)
+
+    def _open_data_folder(self, _button: Gtk.Button) -> None:
+        self.menu_popover.popdown()
+        folder_uri = self.database.path.parent.as_uri()
+        try:
+            Gio.AppInfo.launch_default_for_uri(folder_uri, None)
+        except GLib.Error as error:
+            self._show_message(
+                "Не удалось открыть папку",
+                f"Папка с заметками: {self.database.path.parent}\n\n{error.message}",
+            )
+
+    def _export_notes(self, _button: Gtk.Button) -> None:
+        self.menu_popover.popdown()
+        self._cancel_pending_save()
+        self._save_note()
+
+        notes = self.database.list_notes()
+        if not notes:
+            self._show_message("Нет заметок", "Сначала создай хотя бы одну заметку.")
+            return
+
+        export_dir = Path.home() / "Documents" / "PocketBoard Export"
+        try:
+            export_dir.mkdir(parents=True, exist_ok=True)
+            for note in notes:
+                title = note["title"].strip() or f"Заметка {note['id']}"
+                safe_name = re.sub(r"[^\w.-]+", "-", title, flags=re.UNICODE)
+                safe_name = safe_name.strip("-._")[:64] or f"note-{note['id']}"
+                filename = f"{safe_name}-{note['id']}.md"
+                content = f"# {title}\n\n{note['content'].rstrip()}\n"
+                (export_dir / filename).write_text(content, encoding="utf-8")
+        except OSError as error:
+            self._show_message("Ошибка экспорта", str(error))
+            return
+
+        self._show_message(
+            "Экспорт завершён",
+            f"Сохранено заметок: {len(notes)}\n\nПапка:\n{export_dir}",
+        )
+
+    def _show_about(self, _button: Gtk.Button) -> None:
+        self.menu_popover.popdown()
+        about = Adw.AboutWindow(transient_for=self)
+        about.set_application_name("PocketBoard")
+        about.set_application_icon("io.github.cyhpr.PocketBoard")
+        about.set_developer_name("Cyhpr")
+        about.set_version(__version__)
+        about.set_website("https://github.com/cyhpr/PocketBoard")
+        about.set_issue_url("https://github.com/cyhpr/PocketBoard/issues")
+        about.set_license_type(Adw.License.GPL_3_0)
+        about.present()
 
     def _load_notes(self) -> None:
         query = self.search_entry.get_text()
@@ -235,6 +413,7 @@ class PocketBoardWindow(Adw.ApplicationWindow):
         self.page_stack.set_visible_child_name("editor")
         self.back_button.set_visible(True)
         self.new_button.set_visible(False)
+        self._update_menu_state()
         self.title_entry.grab_focus()
 
     def _on_editor_changed(self, *_args) -> None:
@@ -264,11 +443,44 @@ class PocketBoardWindow(Adw.ApplicationWindow):
         self.database.update_note(self.current_note_id, title, content)
         self.status_label.set_text("Сохранено на устройстве")
 
-    def _insert_prefix(self, button: Gtk.Button, prefix: str) -> None:
+    def _insert_prefix(self, _button: Gtk.Button, prefix: str) -> None:
         buffer = self.text_view.get_buffer()
         iterator = buffer.get_iter_at_mark(buffer.get_insert())
         iterator.set_line_offset(0)
         buffer.insert(iterator, prefix)
+        self.text_view.grab_focus()
+
+    def _wrap_selection(
+        self,
+        _button: Gtk.Button,
+        prefix: str,
+        suffix: str,
+        placeholder: str,
+    ) -> None:
+        buffer = self.text_view.get_buffer()
+        bounds = buffer.get_selection_bounds()
+
+        if bounds:
+            start, end = bounds
+            start_offset = start.get_offset()
+            selected_text = buffer.get_text(start, end, True)
+            buffer.delete(start, end)
+            insert_at = buffer.get_iter_at_offset(start_offset)
+            buffer.insert(insert_at, f"{prefix}{selected_text}{suffix}")
+            cursor = buffer.get_iter_at_offset(
+                start_offset + len(prefix) + len(selected_text) + len(suffix)
+            )
+            buffer.place_cursor(cursor)
+        else:
+            cursor = buffer.get_iter_at_mark(buffer.get_insert())
+            offset = cursor.get_offset()
+            buffer.insert(cursor, f"{prefix}{placeholder}{suffix}")
+            selection_start = buffer.get_iter_at_offset(offset + len(prefix))
+            selection_end = buffer.get_iter_at_offset(
+                offset + len(prefix) + len(placeholder)
+            )
+            buffer.select_range(selection_end, selection_start)
+
         self.text_view.grab_focus()
 
     def _show_notes(self, _button: Gtk.Button | None = None) -> None:
@@ -279,9 +491,11 @@ class PocketBoardWindow(Adw.ApplicationWindow):
         self.page_stack.set_visible_child_name("notes")
         self.back_button.set_visible(False)
         self.new_button.set_visible(True)
+        self._update_menu_state()
         self._load_notes()
 
-    def _confirm_delete(self, _button: Gtk.Button) -> None:
+    def _confirm_delete(self, _button: Gtk.Button | None = None) -> None:
+        self.menu_popover.popdown()
         if self.current_note_id is None:
             return
         dialog = Adw.MessageDialog.new(
